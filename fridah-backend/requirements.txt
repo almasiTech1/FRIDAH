@@ -14,7 +14,7 @@ drf-spectacular==0.29.0
 celery==5.5.3
 redis==5.3.1
 django-redis==5.4.0
-psycopg[binary]==3.2.13
+psycopg[binary]==3.3.10
 python-decouple==3.8
 requests==2.33.0
 reportlab==4.3.1
