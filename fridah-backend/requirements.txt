@@ -2,7 +2,7 @@
 # requires Python >=3.12, confirmed Python 3.14 support). If you'd rather stay on an
 # LTS with a longer support window, use Django 5.2.x (LTS through April 2028) instead.
 Django==6.0.8
-djangorestframework==3.18.2
+djangorestframework==3.18.3
 djangorestframework-simplejwt==5.5.1
 django-cors-headers==4.7.0
 django-filter==25.1
