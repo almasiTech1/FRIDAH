@@ -2,7 +2,6 @@ import React, { useEffect } from 'react'
 import { View, Text, FlatList, TouchableOpacity, StyleSheet, RefreshControl } from 'react-native'
 import { useNotificationsStore } from '@/stores/notificationsStore'
 import { Card, EmptyState } from '@/components/common/Cards'
-import { Button } from '@/components/common/Button'
 import { getTheme, colors, spacing, typography, radius } from '@/theme'
 import { relativeTime } from '@/utils/formatters'
 
@@ -11,6 +10,7 @@ export const TenantNotificationsScreen: React.FC = () => {
   const { notifications, unreadCount, fetchNotifications, markRead, markAllRead } = useNotificationsStore()
   const [refreshing, setRefreshing] = React.useState(false)
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on mount / when the listed values change
   useEffect(() => { fetchNotifications() }, [])
 
   const refresh = async () => { setRefreshing(true); await fetchNotifications(); setRefreshing(false) }

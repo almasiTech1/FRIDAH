@@ -16,7 +16,9 @@ defaults:
 
 env:
   USE_SQLITE: 'True'
-  SECRET_KEY: 'ci-test-secret-key-not-for-production'
+  # Throw-away value for CI only. It must look like a real key (50+ characters, no placeholder words) because the app
+  # now refuses to start with DEBUG=False and a weak key; this is not a secret and is never used anywhere else.
+  SECRET_KEY: 'ci-throwaway-9f3b7c1e5a2d8046b1f9e3c7a5d2b8406e1f9c3a7b5d2e80'
   DEBUG: 'False'
 
 jobs:

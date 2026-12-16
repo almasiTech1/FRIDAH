@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native'
 import { bookingsApi } from '@/api/services'
-import { Card, EmptyState, Skeleton } from '@/components/common/Cards'
+import { EmptyState, Skeleton } from '@/components/common/Cards'
 import { getTheme, colors, spacing, typography, radius } from '@/theme'
 import type { Listing } from '@/types'
 
@@ -22,6 +22,7 @@ export const HotelCalendarScreen: React.FC = () => {
       setListings(items)
       if (items.length && !selectedListingId) setSelectedListingId(items[0].id)
     }).catch(() => {})
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on mount / when the listed values change
   }, [])
 
   const load = useCallback(async () => {

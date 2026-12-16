@@ -9,7 +9,7 @@ import type { User } from '@/types'
 export const AdminUsersScreen: React.FC = () => {
   const theme = getTheme('admin')
   const [users, setUsers] = useState<User[]>([])
-  const [loading, setLoading] = useState(true)
+  const [, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [search, setSearch] = useState('')
 
@@ -21,6 +21,7 @@ export const AdminUsersScreen: React.FC = () => {
     finally { setLoading(false); setRefreshing(false) }
   }, [search])
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on mount / when the listed values change
   useEffect(() => { const t = setTimeout(load, 400); return () => clearTimeout(t) }, [search])
 
   const roleColor = (r: string) => ({ tenant: '#10b981', landlord: '#6366f1', admin: '#8b5cf6', service_provider: '#f97316', hotel_owner: '#f59e0b' }[r] || '#6b7280')

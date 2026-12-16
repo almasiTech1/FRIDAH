@@ -1,5 +1,4 @@
 import React from 'react'
-import { Alert } from 'react-native'
 import { render, fireEvent, waitFor, configure } from '@testing-library/react-native'
 
 jest.mock('@/api/services', () => ({

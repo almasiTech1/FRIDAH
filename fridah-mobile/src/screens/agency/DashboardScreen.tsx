@@ -3,7 +3,7 @@ import { View, Text, ScrollView, TouchableOpacity, StyleSheet, RefreshControl } 
 import { useNavigation } from '@react-navigation/native'
 import { useAuthStore } from '@/stores/authStore'
 import { agencyApi } from '@/api/services'
-import { StatCard, Card, SectionHeader, EmptyState, Skeleton } from '@/components/common/Cards'
+import { StatCard, Card, SectionHeader } from '@/components/common/Cards'
 import { agencyTheme, colors, spacing, typography, radius } from '@/theme'
 import type { OwnerStatement, OwnerPayout } from '@/types'
 
@@ -13,7 +13,7 @@ export const AgencyDashboardScreen: React.FC = () => {
   const [statements, setStatements] = useState<OwnerStatement[]>([])
   const [payouts, setPayouts] = useState<OwnerPayout[]>([])
   const [rollup, setRollup] = useState<any>(null)
-  const [loading, setLoading] = useState(true)
+  const [, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
 
   const agency = agencies[0]

@@ -81,7 +81,7 @@ import {
 import { HotelCalendarScreen } from '@/screens/hotel/CalendarScreen'
 import { HotelMessagesScreen } from '@/screens/hotel/MessagesScreen'
 
-import { getTheme, agencyTheme, colors, typography } from '@/theme'
+import { getTheme, agencyTheme, colors } from '@/theme'
 import { useAuthStore } from '@/stores/authStore'
 import type { Role } from '@/types'
 
@@ -89,7 +89,7 @@ const Stack = createStackNavigator()
 const Tab = createBottomTabNavigator()
 
 // ─── Tab icon helper ──────────────────────────────────────────────────────────
-const TabIcon = ({ emoji, focused, color }: { emoji: string; focused: boolean; color: string }) => (
+const TabIcon = ({ emoji, focused }: { emoji: string; focused: boolean; color?: string }) => (
   <View style={{ alignItems: 'center' }}>
     <Text style={{ fontSize: focused ? 22 : 20, opacity: focused ? 1 : 0.5 }}>{emoji}</Text>
   </View>

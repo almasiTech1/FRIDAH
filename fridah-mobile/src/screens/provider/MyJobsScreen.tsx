@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { View, Text, FlatList, TouchableOpacity, StyleSheet, RefreshControl, Alert } from 'react-native'
 import { servicesApi } from '@/api/services'
-import { Card, StatusBadge, EmptyState } from '@/components/common/Cards'
+import { Card, EmptyState } from '@/components/common/Cards'
 import { getTheme, colors, spacing, typography, radius } from '@/theme'
 import { formatDate } from '@/utils/formatters'
 import type { ServiceJob } from '@/types'

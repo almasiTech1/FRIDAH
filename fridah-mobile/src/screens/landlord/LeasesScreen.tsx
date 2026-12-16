@@ -17,7 +17,7 @@ export const LandlordLeasesScreen: React.FC = () => {
   const [tab, setTab] = useState<'leases' | 'renewals'>('leases')
   const [leases, setLeases] = useState<Lease[]>([])
   const [renewals, setRenewals] = useState<Renewal[]>([])
-  const [loading, setLoading] = useState(true)
+  const [, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [expandedTenant, setExpandedTenant] = useState<string | null>(null)
   const [screeningData, setScreeningData] = useState<{ risk: any; flags: any[] } | null>(null)

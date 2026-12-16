@@ -36,7 +36,19 @@ DEMO_AGENCY_NAME = "Fridah Demo Property Managers"
 class Command(BaseCommand):
     help = "Seed one demo user per role (tenant, landlord, admin, service_provider, hotel_owner, agency) for local login/testing."
 
+    def add_arguments(self, parser):
+        parser.add_argument('--allow-production', action='store_true',
+                            help='DANGEROUS: also run when DEBUG is off. Never use on a live system.')
+
     def handle(self, *args, **options):
+        from django.conf import settings
+        from django.core.management.base import CommandError
+        if not settings.DEBUG and not options['allow_production']:
+            raise CommandError(
+                'Refusing to run: DEBUG is off, so this looks like a live system. This command creates an admin account '
+                'with a password that is published in the README and RESETS the password of any account on these '
+                'emails. Use `createsuperuser` instead.'
+            )
         for data in DEMO_USERS:
             user, created = User.objects.get_or_create(
                 email=data["email"],

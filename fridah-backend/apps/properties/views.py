@@ -372,7 +372,7 @@ class SavedPropertyDeleteView(generics.DestroyAPIView):
     queryset = SavedProperty.objects.all()
 
     def get_object(self):
-        return SavedProperty.objects.get(user=self.request.user, property_id=self.kwargs['property_id'])
+        return generics.get_object_or_404(SavedProperty, user=self.request.user, property_id=self.kwargs['property_id'])
 
 
 class PropertyReviewListCreateView(generics.ListCreateAPIView):

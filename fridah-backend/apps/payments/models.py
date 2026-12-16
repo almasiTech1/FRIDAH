@@ -320,6 +320,12 @@ class PaybillTransaction(models.Model):
     last_name = models.CharField(max_length=100, blank=True)
 
     match_status = models.CharField(max_length=20, choices=MatchStatus.choices, default=MatchStatus.UNMATCHED)
+    class MatchMethod(models.TextChoices):
+        REFERENCE = 'reference', 'Account reference matched an invoice number'
+        SENDER_PHONE = 'sender_phone', "Sender's phone matched one tenant with one open invoice"
+        MANUAL = 'manual', 'Matched by staff'
+
+    match_method = models.CharField(max_length=20, choices=MatchMethod.choices, blank=True)
     matched_invoice = models.ForeignKey(
         'rentals.Invoice', on_delete=models.SET_NULL, null=True, blank=True, related_name='paybill_transactions'
     )

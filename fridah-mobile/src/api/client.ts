@@ -45,14 +45,22 @@ api.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
 })
 
 // Response interceptor — silent refresh on 401
+type Waiter = { resolve: (token: string) => void; reject: (error: unknown) => void }
 let isRefreshing = false
-let subscribers: ((token: string) => void)[] = []
+let waiters: Waiter[] = []
 
-const subscribeRefresh = (cb: (token: string) => void) =>
-  subscribers.push(cb)
-const onRefreshed = (token: string) => {
-  subscribers.forEach(cb => cb(token))
-  subscribers = []
+// The auth store registers here so the screens return to Login when the session truly ends
+// (refresh token expired or revoked). Without this the app kept showing logged-in screens
+// while every request failed.
+let sessionExpiredHandler: (() => void) | null = null
+export const onSessionExpired = (fn: (() => void) | null) => {
+  sessionExpiredHandler = fn
+}
+
+const releaseWaiters = (token: string | null, error?: unknown) => {
+  const list = waiters
+  waiters = []
+  list.forEach(w => (token ? w.resolve(token) : w.reject(error)))
 }
 
 api.interceptors.response.use(
@@ -70,19 +78,28 @@ api.interceptors.response.use(
   },
   async error => {
     const original = error.config
-    if (error.response?.status !== 401 || original._retry) {
+    // Only a rejected *signed-in* request means an expired session. A 401 on an anonymous call
+    // (for example a wrong password at login) must not log anyone out.
+    const hadToken = !!original?.headers?.Authorization
+    if (error.response?.status !== 401 || !original || original._retry || !hadToken) {
       return Promise.reject(error)
     }
     const refreshToken = await getRefreshToken()
     if (!refreshToken) {
       await clearTokens()
+      sessionExpiredHandler?.()
       return Promise.reject(error)
     }
     if (isRefreshing) {
-      return new Promise(resolve => {
-        subscribeRefresh(token => {
-          original.headers.Authorization = `Bearer ${token}`
-          resolve(api(original))
+      // Another request is already refreshing: wait for its outcome (success OR failure).
+      return new Promise((resolve, reject) => {
+        waiters.push({
+          resolve: token => {
+            original._retry = true
+            original.headers.Authorization = `Bearer ${token}`
+            resolve(api(original))
+          },
+          reject,
         })
       })
     }
@@ -95,11 +112,18 @@ api.interceptors.response.use(
       const newAccess = data.access
       const newRefresh = data.refresh || refreshToken
       await setTokens(newAccess, newRefresh)
-      onRefreshed(newAccess)
+      releaseWaiters(newAccess)
       original.headers.Authorization = `Bearer ${newAccess}`
       return api(original)
-    } catch {
-      await clearTokens()
+    } catch (refreshError: any) {
+      releaseWaiters(null, error)                   // never leave queued requests hanging
+      const status = refreshError?.response?.status
+      if (status === 400 || status === 401 || status === 403) {
+        // The refresh token itself was refused: the session is over.
+        await clearTokens()
+        sessionExpiredHandler?.()
+      }
+      // No response at all (offline, timeout): keep the tokens so the next try can still work.
       return Promise.reject(error)
     } finally {
       isRefreshing = false

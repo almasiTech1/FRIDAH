@@ -48,7 +48,7 @@ class PaybillTransactionSerializer(serializers.ModelSerializer):
         model = PaybillTransaction
         fields = [
             'id', 'mpesa_receipt_number', 'amount', 'bill_ref_number', 'invoice_number',
-            'msisdn', 'payer_name', 'match_status', 'matched_invoice', 'matched_payment',
+            'msisdn', 'payer_name', 'match_status', 'match_method', 'matched_invoice', 'matched_payment',
             'reconciled_by', 'reconciled_at', 'created_at',
         ]
         read_only_fields = fields

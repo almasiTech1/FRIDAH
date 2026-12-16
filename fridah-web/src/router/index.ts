@@ -170,12 +170,13 @@ const routes: RouteRecordRaw[] = [
 ]
 
 const router = createRouter({
-  history: createWebHistory(import.meta.env.BASE_URL),
+  history: createWebHistory(),
   routes,
   scrollBehavior() {
     return { top: 0 }
   },
 })
+
 // Navigation guard
 router.beforeEach(async (to) => {
   const auth = useAuthStore()

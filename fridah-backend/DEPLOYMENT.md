@@ -99,8 +99,8 @@ cert is within 30 days of expiry — nothing further to do for renewal.
 
 ```bash
 docker compose run --rm backend python manage.py createsuperuser
-# Only if you want the demo accounts for testing - skip in a real production deploy:
-docker compose run --rm backend python manage.py seed_demo_users
+# Do NOT run seed_demo_users on a live server: it now refuses when DEBUG is off, because it creates an admin
+# account with a publicly documented password. Use createsuperuser (above) for real admins.
 ```
 
 ## 8. Point the frontend at this backend

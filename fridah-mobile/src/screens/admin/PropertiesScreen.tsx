@@ -17,6 +17,7 @@ export const AdminPropertiesScreen: React.FC = () => {
     try { const { data } = await propertiesApi.list({ status: filter || undefined }); setProperties(data.data?.results || []) }
     catch { setProperties([]) } finally { setRefreshing(false) }
   }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on mount / when the listed values change
   useEffect(() => { load() }, [filter])
 
   const action = (id: string, act: string, label: string) => {

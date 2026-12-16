@@ -1,3 +1,4 @@
+import hmac
 import logging
 from django.conf import settings
 from rest_framework.views import APIView
@@ -46,11 +47,17 @@ class UssdWebhookView(APIView):
     def post(self, request):
         configured_secret = getattr(settings, 'USSD_SHARED_SECRET', '')
         if configured_secret:
-            if request.query_params.get('secret') != configured_secret:
+            supplied = request.query_params.get('secret') or ''
+            if not hmac.compare_digest(supplied.encode(), configured_secret.encode()):
                 logger.warning("Rejected USSD webhook POST with invalid/missing shared secret.")
                 return HttpResponse(status=403)
+        elif not settings.DEBUG:
+            # Fail closed: without the secret anyone could post any phone number and read that tenant's balance
+            # and lease. Only local development may run without it.
+            logger.error("USSD_SHARED_SECRET is not set: refusing USSD request (set it, and put it in the callback URL).")
+            return HttpResponse(status=403)
         else:
-            logger.warning("USSD_SHARED_SECRET not configured - webhook is unauthenticated.")
+            logger.warning("USSD_SHARED_SECRET not configured - webhook is unauthenticated (DEBUG only).")
 
         phone_number = request.data.get('phoneNumber', '')
         text = (request.data.get('text', '') or '').strip()

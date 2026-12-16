@@ -1,4 +1,7 @@
 {
   "name": "FridahMobile",
-  "displayName": "FRIDAH"
+  "displayName": "FRIDAH",
+  "plugins": [
+    "expo-audio"
+  ]
 }

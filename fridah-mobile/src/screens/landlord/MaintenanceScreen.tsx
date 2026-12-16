@@ -4,7 +4,6 @@ import { rentalsApi } from '@/api/services'
 import { Card, StatusBadge, EmptyState } from '@/components/common/Cards'
 import { Button } from '@/components/common/Button'
 import { getTheme, colors, spacing, typography, radius } from '@/theme'
-import { formatDate, priorityColor } from '@/utils/formatters'
 import type { MaintenanceRequest } from '@/types'
 
 export const LandlordMaintenanceScreen: React.FC = () => {

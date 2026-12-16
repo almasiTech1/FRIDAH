@@ -81,11 +81,20 @@ class LeaseDetailView(generics.RetrieveUpdateAPIView):
         return obj
 
 
+def _require_lease_manager(user, lease):
+    """Only an admin, the property's landlord, or agency staff allowed to manage its tenants may change a lease."""
+    from apps.agencies.permissions import user_can_access_property
+    if user.role == 'admin' or user.is_staff or user_can_access_property(user, lease.unit.property, required_permission='tenants.manage'):
+        return
+    raise PermissionDenied("You do not have permission to change this lease.")
+
+
 class LeaseActivateView(APIView):
     permission_classes = [IsLandlordOrAdmin]
 
     def post(self, request, id):
         lease = generics.get_object_or_404(Lease, id=id)
+        _require_lease_manager(request.user, lease)
         lease.status = Lease.Status.ACTIVE
         lease.save(update_fields=['status'])
         lease.unit.status = Unit.Status.OCCUPIED
@@ -98,6 +107,7 @@ class LeaseTerminateView(APIView):
 
     def post(self, request, id):
         lease = generics.get_object_or_404(Lease, id=id)
+        _require_lease_manager(request.user, lease)
         lease.status = Lease.Status.TERMINATED
         lease.terminated_at = timezone.now()
         lease.termination_reason = request.data.get('reason', '')
@@ -225,8 +235,17 @@ class MaintenanceAssignView(APIView):
 
 
 class MaintenanceResolveView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
     def post(self, request, id):
+        from apps.agencies.permissions import user_can_access_property
         req = generics.get_object_or_404(MaintenanceRequest, id=id)
+        user = request.user
+        # Before this check ANY signed-in user could mark ANY request resolved. Only platform admins, the people who
+        # manage the property, and the provider assigned to the job may close it.
+        if not (user.role == 'admin' or user.is_staff or req.assigned_provider_id == user.id
+                or user_can_access_property(user, req.unit.property, required_permission='maintenance.manage')):
+            raise PermissionDenied("You do not have permission to resolve this maintenance request.")
         req.status = MaintenanceRequest.Status.RESOLVED
         req.resolved_at = timezone.now()
         req.resolution_notes = request.data.get('notes', '')

@@ -35,6 +35,7 @@ def _ai_unavailable_response():
 class PropertyAssistantSearchView(APIView):
     """Natural-language property search: 'Find me a 2-bedroom under KSh 30,000 near Kenyatta University.'"""
     permission_classes = [permissions.AllowAny]
+    throttle_scope = 'ai'     # each search can call a paid AI model, so it gets its own, much tighter limit
 
     def post(self, request):
         serializer = PropertySearchQuerySerializer(data=request.data)

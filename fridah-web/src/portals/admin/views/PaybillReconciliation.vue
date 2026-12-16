@@ -23,7 +23,11 @@
             <td class="table-td font-medium">{{ formatKES(t.amount) }}</td>
             <td class="table-td font-mono text-xs">{{ t.bill_ref_number || '—' }}</td>
             <td class="table-td text-sm">{{ t.payer_name }} ({{ t.msisdn }})</td>
-            <td class="table-td"><span :class="statusColor(t.match_status)" class="badge">{{ t.match_status }}</span></td>
+            <td class="table-td">
+              <span :class="statusColor(t.match_status)" class="badge">{{ t.match_status }}</span>
+              <p v-if="t.match_method === 'sender_phone'" class="text-[11px] mt-1" style="color:#b45309" title="The account reference matched nothing, so it was matched by the paying phone. Worth a quick check.">matched by phone — check</p>
+              <p v-else-if="t.match_method === 'manual'" class="text-[11px] mt-1 text-gray-400">matched by staff</p>
+            </td>
             <td class="table-td">
               <div v-if="t.match_status === 'unmatched'" class="flex gap-1">
                 <input v-model="reconcileForm[t.id]" placeholder="Invoice ID" class="input py-1 text-xs w-32" />

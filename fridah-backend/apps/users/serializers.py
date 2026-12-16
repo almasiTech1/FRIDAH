@@ -163,6 +163,21 @@ class TenantBlacklistEntrySerializer(serializers.ModelSerializer):
             'reviewed_by', 'reviewed_at', 'review_notes', 'created_at',
         ]
 
+    def validate(self, attrs):
+        from apps.agencies.permissions import user_can_access_property
+        user = self.context['request'].user
+        lease, tenant = attrs.get('lease'), attrs.get('tenant')
+        # A blacklist entry follows a tenant across the whole platform, so it may only come from a landlord (or
+        # agency) that actually has that tenant's lease. Before this any landlord could flag any tenant.
+        if lease is None:
+            raise serializers.ValidationError({'lease': 'Pick the lease this complaint is about.'})
+        if tenant is not None and lease.tenant_id != tenant.id:
+            raise serializers.ValidationError({'tenant': 'That tenant is not on this lease.'})
+        if not (user.role == 'admin' or user.is_staff
+                or user_can_access_property(user, lease.unit.property, required_permission='tenants.manage')):
+            raise serializers.ValidationError({'lease': 'You can only flag tenants of properties you manage.'})
+        return attrs
+
     def create(self, validated_data):
         validated_data['flagged_by'] = self.context['request'].user
         return super().create(validated_data)

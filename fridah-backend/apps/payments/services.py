@@ -436,6 +436,76 @@ def _notify_payment_failure(payment, reason=""):
         logger.error("Notification dispatch failed: %s", e)
 
 
+def _canonical_invoice_numbers(raw_reference):
+    """
+    Forms an invoice number could take after a person types it into the M-Pesa menu: any case, spaces, a dash or
+    none ("inv 4f2a9c1b3d", "INV4F2A9C1B3D"). Returns [] when the text is too short to be a reference.
+    """
+    import re
+    compact = re.sub(r'[^A-Z0-9]', '', (raw_reference or '').upper())
+    if len(compact) < 6:
+        return []
+    forms = [compact]
+    if compact.startswith('INV'):
+        forms.append('INV-' + compact[3:])
+    return forms
+
+
+def _phone_forms(msisdn):
+    """The stored-format variants of a phone number the payer's M-Pesa line might appear as."""
+    digits = ''.join(ch for ch in (msisdn or '') if ch.isdigit())
+    if len(digits) == 12 and digits.startswith('254'):
+        local = digits[3:]
+    elif len(digits) == 10 and digits.startswith('0'):
+        local = digits[1:]
+    elif len(digits) == 9:
+        local = digits
+    else:
+        return []
+    return [f'+254{local}', f'254{local}', f'0{local}']
+
+
+def _open_invoices_for(tenant):
+    from apps.rentals.models import Invoice
+    return list(Invoice.objects.filter(
+        tenant=tenant, status__in=[Invoice.Status.PENDING, Invoice.Status.PARTIALLY_PAID, Invoice.Status.OVERDUE],
+    ))
+
+
+def match_invoice_by_sender(txn):
+    """
+    Fallback when the typed account reference matches nothing. Match only when it is unambiguous:
+    the paying phone belongs to exactly one tenant, that tenant has exactly one open invoice, and the amount does
+    not exceed what is owed. Anything else stays in the staff queue rather than risk crediting the wrong invoice.
+    Safaricom can send the number hashed (SHA-256) instead of plain; both are understood.
+    """
+    import hashlib
+    from apps.users.models import User
+
+    msisdn = (txn.msisdn or '').strip()
+    tenant = None
+    forms = _phone_forms(msisdn)
+    if forms:
+        tenant = User.objects.filter(phone_number__in=forms).first()
+    elif len(msisdn) == 64:                                         # hashed number
+        from apps.rentals.models import Invoice
+        candidates = User.objects.filter(invoices__status__in=[
+            Invoice.Status.PENDING, Invoice.Status.PARTIALLY_PAID, Invoice.Status.OVERDUE]).distinct()
+        for user in candidates:
+            digits = ''.join(ch for ch in user.phone_number if ch.isdigit())
+            if digits.startswith('0'):
+                digits = '254' + digits[1:]
+            if hashlib.sha256(digits.encode()).hexdigest() == msisdn.lower():
+                tenant = user
+                break
+    if not tenant:
+        return None
+    open_invoices = _open_invoices_for(tenant)
+    if len(open_invoices) != 1 or txn.amount > open_invoices[0].balance:
+        return None
+    return open_invoices[0]
+
+
 def reconcile_paybill_transaction(txn):
     """
     Attempts to auto-match a PaybillTransaction (raw M-Pesa C2B confirmation) to an
@@ -461,7 +531,14 @@ def reconcile_paybill_transaction(txn):
     candidate_ref = (txn.bill_ref_number or '').strip().upper()
     txn.invoice_number = candidate_ref
 
-    invoice = Invoice.objects.filter(invoice_number__iexact=candidate_ref).first()
+    invoice, method = None, PaybillTransaction.MatchMethod.REFERENCE
+    for form in _canonical_invoice_numbers(candidate_ref) or [candidate_ref]:
+        invoice = Invoice.objects.filter(invoice_number__iexact=form).first()
+        if invoice:
+            break
+    if not invoice:
+        invoice = match_invoice_by_sender(txn)
+        method = PaybillTransaction.MatchMethod.SENDER_PHONE
     if not invoice:
         txn.match_status = PaybillTransaction.MatchStatus.UNMATCHED
         txn.save(update_fields=['match_status', 'invoice_number'])
@@ -483,11 +560,12 @@ def reconcile_paybill_transaction(txn):
     mark_payment_completed(payment, mpesa_receipt=txn.mpesa_receipt_number)
 
     txn.match_status = PaybillTransaction.MatchStatus.MATCHED
+    txn.match_method = method
     txn.matched_invoice = invoice
     txn.matched_payment = payment
     txn.reconciled_at = timezone.now()
     txn.save(update_fields=[
-        'match_status', 'matched_invoice', 'matched_payment', 'reconciled_at', 'invoice_number',
+        'match_status', 'match_method', 'matched_invoice', 'matched_payment', 'reconciled_at', 'invoice_number',
     ])
     return txn
 
@@ -511,12 +589,13 @@ def manually_reconcile_paybill_transaction(txn, invoice, staff_user):
     mark_payment_completed(payment, mpesa_receipt=txn.mpesa_receipt_number)
 
     txn.match_status = txn.MatchStatus.MATCHED
+    txn.match_method = txn.MatchMethod.MANUAL
     txn.matched_invoice = invoice
     txn.matched_payment = payment
     txn.reconciled_by = staff_user
     txn.reconciled_at = timezone.now()
     txn.save(update_fields=[
-        'match_status', 'matched_invoice', 'matched_payment', 'reconciled_by', 'reconciled_at',
+        'match_status', 'match_method', 'matched_invoice', 'matched_payment', 'reconciled_by', 'reconciled_at',
     ])
     return txn
     try:

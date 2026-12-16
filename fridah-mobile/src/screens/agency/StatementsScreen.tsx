@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { View, Text, FlatList, TouchableOpacity, StyleSheet, RefreshControl, TextInput, Alert } from 'react-native'
+import { View, Text, FlatList, StyleSheet, RefreshControl, TextInput, Alert } from 'react-native'
 import { agencyApi } from '@/api/services'
 import { Card, StatusBadge, EmptyState } from '@/components/common/Cards'
 import { Button } from '@/components/common/Button'

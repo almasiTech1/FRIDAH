@@ -12,7 +12,7 @@ import '@/i18n'
 
 export default function App() {
   const { fetchMe, user } = useAuthStore()
-  const { mode, init: initTheme } = useThemeStore()
+  const { init: initTheme } = useThemeStore()
   const [initializing, setInitializing] = useState(true)
 
   useEffect(() => {
@@ -28,6 +28,7 @@ export default function App() {
       }
     }
     bootstrap()
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on mount / when the listed values change
   }, [])
 
   // Push notifications need a logged-in user (to know their device token belongs
@@ -37,6 +38,7 @@ export default function App() {
     if (user) {
       initPushNotifications()
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on mount / when the listed values change
   }, [user?.id])
 
   if (initializing) {

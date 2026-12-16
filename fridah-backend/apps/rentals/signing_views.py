@@ -32,9 +32,14 @@ class LeaseInitiateSigningView(APIView):
 class LeaseSignView(APIView):
     def post(self, request, lease_id):
         lease = generics.get_object_or_404(Lease, id=lease_id)
-        ip = request.META.get('HTTP_X_FORWARDED_FOR', request.META.get('REMOTE_ADDR', ''))
+        from apps.payments.security import get_client_ip
+        ip = get_client_ip(request) or ''          # evidence of who signed: never the caller-supplied header
         try:
             sig = LeaseSignatureView.sign(lease, request.user, ip)
             return success({'status': sig.status}, message="Lease signed successfully.")
-        except (ValueError, PermissionError) as e:
+        except LeaseSignature.DoesNotExist:
+            return Response({'success': False, 'error': {'message': 'Signing has not been started for this lease.'}}, status=status.HTTP_404_NOT_FOUND)
+        except PermissionError as e:
+            return Response({'success': False, 'error': {'message': str(e)}}, status=status.HTTP_403_FORBIDDEN)
+        except ValueError as e:
             return Response({'success': False, 'error': {'message': str(e)}}, status=status.HTTP_400_BAD_REQUEST)

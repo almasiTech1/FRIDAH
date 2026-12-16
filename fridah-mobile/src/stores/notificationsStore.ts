@@ -11,7 +11,7 @@ interface NotifState {
   markAllRead: () => Promise<void>
 }
 
-export const useNotificationsStore = create<NotifState>((set, get) => ({
+export const useNotificationsStore = create<NotifState>((set) => ({
   notifications: [],
   unreadCount: 0,
 

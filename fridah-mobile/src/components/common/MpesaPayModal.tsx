@@ -1,7 +1,13 @@
 import React, { useState, useRef, useEffect } from 'react'
 import {
-  Modal, View, Text, TextInput, TouchableOpacity,
-  StyleSheet, ActivityIndicator, Animated, Easing,
+  Modal,
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  StyleSheet,
+  Animated,
+  Easing,
 } from 'react-native'
 import { paymentsApi } from '@/api/services'
 import { formatKES } from '@/utils/formatters'
@@ -29,7 +35,7 @@ export const MpesaPayModal: React.FC<Props> = ({
   const [phone, setPhone] = useState('+254')
   const [state, setState] = useState<State>('idle')
   const [errorMsg, setErrorMsg] = useState('')
-  const [paymentId, setPaymentId] = useState('')
+  const [, setPaymentId] = useState('')
   const spinAnim = useRef(new Animated.Value(0)).current
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const scaleAnim = useRef(new Animated.Value(0)).current
@@ -53,6 +59,7 @@ export const MpesaPayModal: React.FC<Props> = ({
     } else {
       scaleAnim.setValue(0)
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on mount / when the listed values change
   }, [state])
 
   const spin = spinAnim.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] })

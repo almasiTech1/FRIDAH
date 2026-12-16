@@ -9,6 +9,7 @@ import { Card, Badge } from '@/components/common/Cards'
 import { Button } from '@/components/common/Button'
 import { getTheme, colors, spacing, typography, radius } from '@/theme'
 import { formatKES } from '@/utils/formatters'
+import { openDirections } from '@/utils/maps'
 import type { Property, Unit } from '@/types'
 
 export const PropertyDetailScreen: React.FC = () => {
@@ -123,6 +124,9 @@ export const PropertyDetailScreen: React.FC = () => {
             <Badge label={property.property_type} color={theme.primary} bg={theme.primaryLight} />
           </View>
           <Text style={styles.location}>📍 {property.estate ? property.estate + ', ' : ''}{property.town}, {property.county}</Text>
+          <TouchableOpacity accessibilityRole="button" onPress={() => openDirections({ lat: property.latitude, lng: property.longitude, address: [property.name, property.estate, property.town, property.county].filter(Boolean).join(', ') })} style={styles.directions}>
+            <Text style={styles.directionsText}>🧭 Get directions</Text>
+          </TouchableOpacity>
           {!!property.description && <Text style={styles.description}>{property.description}</Text>}
           {!!property.amenities?.length && (
             <View style={styles.amenities}>
@@ -254,6 +258,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
   name: { fontSize: typography.lg, fontWeight: '700', color: colors.gray900, flex: 1, marginRight: 8 },
   location: { fontSize: typography.sm, color: colors.gray500, marginTop: 4 },
+  directions: { alignSelf: 'flex-start', marginTop: 8, paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, backgroundColor: colors.gray100 },
+  directionsText: { fontSize: typography.sm, fontWeight: '700', color: colors.gray700 },
   description: { fontSize: typography.sm, color: colors.gray600, marginTop: 10, lineHeight: 20 },
   amenities: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
   chip: { backgroundColor: colors.gray100, borderRadius: radius.full, paddingHorizontal: 10, paddingVertical: 5 },

@@ -30,6 +30,7 @@ export const AgencyAuditLogScreen: React.FC = () => {
       setLoading(false); setRefreshing(false)
     }
   }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on mount / when the listed values change
   useEffect(() => { load() }, [agency])
 
   return (

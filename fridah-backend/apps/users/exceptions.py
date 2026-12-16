@@ -3,10 +3,21 @@ from rest_framework.response import Response
 from rest_framework import status
 import logging
 
+from django.core.exceptions import ValidationError as DjangoValidationError
+
 logger = logging.getLogger('django')
 
 
 def custom_exception_handler(exc, context):
+    # A malformed value in a URL filter (for example ?property=abc where an ID is expected) makes Django's database
+    # layer raise its own ValidationError, which DRF does not know and would report as a server crash (500).
+    # It is the caller's mistake, so answer 400 and never run the request further.
+    if isinstance(exc, DjangoValidationError):
+        return Response(
+            {'success': False, 'error': {'code': 400, 'message': 'One of the values you sent is not valid.',
+                                         'details': list(getattr(exc, 'messages', []))[:3]}},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
     response = exception_handler(exc, context)
 
     if response is not None:

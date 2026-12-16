@@ -78,6 +78,20 @@ class BookingReviewSerializer(serializers.ModelSerializer):
         fields = ['id', 'booking', 'rating', 'comment', 'created_at']
         read_only_fields = ['id', 'created_at']
 
+    def validate_booking(self, booking):
+        user = self.context['request'].user
+        # Reviews feed a listing's public rating: only the guest of a finished stay may leave one.
+        if booking.guest_id != user.id:
+            raise serializers.ValidationError('You can only review your own stays.')
+        if booking.status != Booking.Status.CHECKED_OUT:
+            raise serializers.ValidationError('You can review a stay after you have checked out.')
+        return booking
+
+    def validate_rating(self, value):
+        if not 1 <= value <= 5:
+            raise serializers.ValidationError('Rating must be between 1 and 5.')
+        return value
+
 
 class BookingSerializer(serializers.ModelSerializer):
     guest_name = serializers.CharField(source='guest.get_full_name', read_only=True)
@@ -103,8 +117,20 @@ class BookingCreateSerializer(serializers.ModelSerializer):
         read_only_fields = ['id']
 
     def validate(self, attrs):
+        from datetime import date
+        listing, room_type = attrs['listing'], attrs['room_type']
         if attrs['check_out_date'] <= attrs['check_in_date']:
             raise serializers.ValidationError("Check-out date must be after check-in date.")
+        if attrs['check_in_date'] < date.today():
+            raise serializers.ValidationError("Check-in date cannot be in the past.")
+        # The price comes from the room type and the money goes to its host, so the room must really belong to the
+        # listing being booked (before this a cheap room from one listing could be used to book another listing).
+        if room_type.listing_id != listing.id:
+            raise serializers.ValidationError({'room_type': 'That room type does not belong to this listing.'})
+        if listing.status != Listing.Status.ACTIVE:
+            raise serializers.ValidationError({'listing': 'This listing is not open for booking.'})
+        if attrs.get('num_rooms', 1) < 1 or attrs.get('num_guests', 1) < 1:
+            raise serializers.ValidationError('Rooms and guests must be at least 1.')
         return attrs
 
     def create(self, validated_data):

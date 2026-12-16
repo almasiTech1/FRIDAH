@@ -9,7 +9,9 @@ def log_action(*, actor=None, action, target=None, property=None, changes=None, 
 
     ip_address = None
     if request is not None:
-        ip_address = request.META.get('HTTP_X_FORWARDED_FOR', '').split(',')[0].strip() or request.META.get('REMOTE_ADDR')
+        # The first X-Forwarded-For entry is whatever the caller typed; only the address our own proxy saw is trustworthy.
+        from apps.payments.security import get_client_ip
+        ip_address = get_client_ip(request)
 
     return AuditLog.objects.create(
         actor=actor,

@@ -24,6 +24,18 @@ class LeaseCreateSerializer(serializers.ModelSerializer):
         fields = ['id', 'tenant', 'unit', 'start_date', 'end_date', 'rent_amount', 'deposit_amount', 'rent_due_day']
         read_only_fields = ['id']
 
+    def validate(self, attrs):
+        from apps.agencies.permissions import user_can_access_property
+        user = self.context['request'].user
+        unit, tenant = attrs['unit'], attrs['tenant']
+        # Before this check any landlord could open a lease on ANY unit, naming any person as the tenant.
+        if not (user.role == 'admin' or user.is_staff
+                or user_can_access_property(user, unit.property, required_permission='tenants.manage')):
+            raise serializers.ValidationError({'unit': 'You can only create leases for units in properties you manage.'})
+        if tenant.role != 'tenant':
+            raise serializers.ValidationError({'tenant': 'A lease can only be made with a tenant account.'})
+        return attrs
+
     def create(self, validated_data):
         unit = validated_data['unit']
         validated_data['landlord'] = unit.property.landlord
@@ -89,6 +101,34 @@ class MaintenanceRequestSerializer(serializers.ModelSerializer):
             'resolved_at', 'resolution_notes', 'images', 'created_at', 'updated_at',
         ]
         read_only_fields = ['id', 'tenant', 'created_at', 'updated_at']
+
+    # Who may set what. A tenant files a request; the outcome (status, who fixes it, notes) is for the people who
+    # manage the property and the assigned provider. Before this a tenant could file a request already "resolved".
+    PRIVILEGED = ('status', 'assigned_provider', 'resolved_at', 'resolution_notes')
+    PROVIDER_MAY_SET = ('status', 'resolved_at', 'resolution_notes')
+
+    def validate(self, attrs):
+        from rest_framework.exceptions import PermissionDenied
+        from .models import Lease
+        user = self.context['request'].user
+        instance = self.instance
+        if instance is None:
+            unit = attrs['unit']
+            if not Lease.objects.filter(tenant=user, unit=unit, status=Lease.Status.ACTIVE).exists():
+                raise serializers.ValidationError({'unit': 'You can only report problems in a unit you currently rent.'})
+            for field in self.PRIVILEGED:
+                attrs.pop(field, None)               # a new request always starts open and unassigned
+            return attrs
+        if 'unit' in attrs and attrs['unit'] != instance.unit:
+            raise serializers.ValidationError({'unit': 'A request cannot be moved to another unit.'})
+        is_tenant_side = user.role == 'tenant' and instance.tenant_id == user.id
+        is_provider_only = instance.assigned_provider_id == user.id and user.role == 'service_provider'
+        if is_tenant_side or is_provider_only:
+            allowed = () if is_tenant_side else self.PROVIDER_MAY_SET
+            changed = [f for f in self.PRIVILEGED if f in attrs and f not in allowed and attrs[f] != getattr(instance, f)]
+            if changed:
+                raise PermissionDenied(f"You cannot change: {', '.join(changed)}.")
+        return attrs
 
     def create(self, validated_data):
         validated_data['tenant'] = self.context['request'].user

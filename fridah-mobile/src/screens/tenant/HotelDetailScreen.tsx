@@ -9,6 +9,7 @@ import { Card, Badge } from '@/components/common/Cards'
 import { Button } from '@/components/common/Button'
 import { getTheme, colors, spacing, typography, radius } from '@/theme'
 import { formatKES } from '@/utils/formatters'
+import { openDirections } from '@/utils/maps'
 import type { Listing, RoomType } from '@/types'
 
 const SCREEN_WIDTH = Dimensions.get('window').width
@@ -128,6 +129,9 @@ export const HotelDetailScreen: React.FC = () => {
             <Badge label={listing.listing_type.replace('_', ' ')} color={theme.primary} bg={theme.primaryLight} />
           </View>
           <Text style={styles.location}>📍 {listing.address_detail ? listing.address_detail + ', ' : ''}{listing.town}, {listing.county}</Text>
+          <TouchableOpacity accessibilityRole="button" onPress={() => openDirections({ lat: listing.latitude, lng: listing.longitude, address: [listing.name, listing.address_detail, listing.town, listing.county].filter(Boolean).join(', ') })} style={styles.directions}>
+            <Text style={styles.directionsText}>🧭 Get directions</Text>
+          </TouchableOpacity>
 
           {!!listing.description && <Text style={styles.description}>{listing.description}</Text>}
 
@@ -235,6 +239,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
   name: { fontSize: typography.lg, fontWeight: '700', color: colors.gray900, flex: 1, marginRight: 8 },
   location: { fontSize: typography.sm, color: colors.gray500, marginTop: 4 },
+  directions: { alignSelf: 'flex-start', marginTop: 8, paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, backgroundColor: colors.gray100 },
+  directionsText: { fontSize: typography.sm, fontWeight: '700', color: colors.gray700 },
   description: { fontSize: typography.sm, color: colors.gray600, marginTop: 10, lineHeight: 20 },
   sectionTitle: { fontSize: typography.sm, fontWeight: '700', color: colors.gray900, marginTop: 18, marginBottom: 8 },
   amenities: { gap: 6 },

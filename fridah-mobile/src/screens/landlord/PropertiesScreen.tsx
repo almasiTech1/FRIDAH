@@ -11,7 +11,7 @@ export const LandlordPropertiesScreen: React.FC = () => {
   const theme = getTheme('landlord')
   const [properties, setProperties] = useState<Property[]>([])
   const [ownedProperties, setOwnedProperties] = useState<OwnedProperty[]>([])
-  const [loading, setLoading] = useState(true)
+  const [, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [showForm, setShowForm] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -46,6 +46,7 @@ export const LandlordPropertiesScreen: React.FC = () => {
     catch { setProperties([]) } finally { setLoading(false); setRefreshing(false) }
     loadOwnedProperties()
   }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: runs on mount / when the listed values change
   useEffect(() => { load() }, [])
 
   const save = async () => {

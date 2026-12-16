@@ -1,5 +1,6 @@
 import logging
 from celery import shared_task
+from django.conf import settings
 from django.utils import timezone
 
 logger = logging.getLogger('apps.payments')
@@ -143,15 +144,22 @@ def send_payment_reminders():
     def amount(inv):
         return f"KES {inv.balance:,.2f}"
 
+    def how_to_pay(inv):
+        # The invoice number is what lets a Paybill payment find its invoice automatically, so always tell the tenant
+        # what to type. The sandbox test shortcode is never shown to real tenants.
+        if getattr(settings, 'MPESA_ENV', '') == 'production' and getattr(settings, 'MPESA_SHORTCODE', ''):
+            return f" Pay by M-Pesa: Paybill {settings.MPESA_SHORTCODE}, Account {inv.invoice_number}, or in the app."
+        return f" Invoice {inv.invoice_number}. Pay in the FRIDAH app."
+
     plan = [
         (today + timezone.timedelta(days=7), Trigger.DUE_IN_7_DAYS, 'Payment due soon',
-         lambda i: f"Your {label(i)} of {amount(i)} is due in 7 days ({i.due_date}). Plan ahead to avoid late fees."),
+         lambda i: f"Your {label(i)} of {amount(i)} is due in 7 days ({i.due_date}). Plan ahead to avoid late fees." + how_to_pay(i)),
         (today + timezone.timedelta(days=3), Trigger.DUE_IN_3_DAYS, 'Payment due in 3 days',
-         lambda i: f"Reminder: your {label(i)} of {amount(i)} is due in 3 days ({i.due_date})."),
+         lambda i: f"Reminder: your {label(i)} of {amount(i)} is due in 3 days ({i.due_date})." + how_to_pay(i)),
         (today + timezone.timedelta(days=1), Trigger.DUE_IN_1_DAY, 'Payment due tomorrow',
-         lambda i: f"Your {label(i)} of {amount(i)} is due tomorrow ({i.due_date})."),
+         lambda i: f"Your {label(i)} of {amount(i)} is due tomorrow ({i.due_date})." + how_to_pay(i)),
         (today, Trigger.DUE_TODAY, 'Payment due today',
-         lambda i: f"Your {label(i)} of {amount(i)} is due today."),
+         lambda i: f"Your {label(i)} of {amount(i)} is due today." + how_to_pay(i)),
     ]
 
     stats = {'sent': 0, 'held_quiet_hours': 0, 'failed': 0}
@@ -186,7 +194,7 @@ def send_payment_reminders():
         days = (today - invoice.due_date).days
         send(invoice, Trigger.OVERDUE, 'Payment overdue',
              f"Your {label(invoice)} of {amount(invoice)} is now {days} day(s) overdue. "
-             f"Please pay to avoid further penalties.")
+             f"Please pay to avoid further penalties." + how_to_pay(invoice))
 
     logger.info("Reminder engine: %s", stats)
     return stats

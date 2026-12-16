@@ -1,5 +1,6 @@
-import random
+import hmac
 import logging
+import secrets
 from datetime import timedelta
 from django.conf import settings
 from django.utils import timezone
@@ -9,7 +10,8 @@ logger = logging.getLogger('django')
 
 def generate_otp(user, purpose):
     from .models import OTP
-    code = f"{random.randint(100000, 999999)}"
+    # A one-time code guards accounts, so it must come from a cryptographically secure generator (not `random`).
+    code = f"{100000 + secrets.randbelow(900000)}"
     expires_at = timezone.now() + timedelta(minutes=settings.OTP_EXPIRY_MINUTES)
     OTP.objects.filter(user=user, purpose=purpose, is_used=False).update(is_used=True)  # invalidate old
     otp = OTP.objects.create(user=user, code=code, purpose=purpose, expires_at=expires_at)
@@ -28,7 +30,7 @@ def verify_otp(user, code, purpose):
     otp.save(update_fields=['attempts'])
     if otp.attempts > 5:
         return False, "Too many attempts. Please request a new OTP."
-    if otp.code != code:
+    if not hmac.compare_digest(str(otp.code), str(code or '')):     # constant-time comparison
         return False, "Invalid OTP code."
     otp.is_used = True
     otp.save(update_fields=['is_used'])

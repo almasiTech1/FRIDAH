@@ -201,6 +201,7 @@ REST_FRAMEWORK = {
         'anon': config('THROTTLE_ANON', default='600/hour'),
         'user': config('THROTTLE_USER', default='1000/hour'),
         'otp': config('THROTTLE_OTP', default='5/min'),
+        'ai': config('THROTTLE_AI', default='30/hour'),
         'login': config('THROTTLE_LOGIN', default='10/min'),
         'mpesa': config('THROTTLE_MPESA', default='20/min'),
     },
@@ -236,7 +237,8 @@ SIMPLE_JWT = {
 # ---------------------------------------------------------------------------
 CORS_ALLOWED_ORIGINS = config(
     'CORS_ALLOWED_ORIGINS',
-    default='http://localhost:5173,https://fridah.co.ke,https://www.fridah.co.ke',
+    # localhost is only trusted while developing; in production only the real sites may call the API with credentials
+    default=('http://localhost:5173,' if DEBUG else '') + 'https://fridah.co.ke,https://www.fridah.co.ke',
     cast=Csv()
 )
 CORS_ALLOW_CREDENTIALS = True

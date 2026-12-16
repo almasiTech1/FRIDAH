@@ -10,7 +10,7 @@ import type { ServiceJob } from '@/types'
 export const ProviderJobsScreen: React.FC = () => {
   const theme = getTheme('service_provider')
   const [jobs, setJobs] = useState<ServiceJob[]>([])
-  const [loading, setLoading] = useState(true)
+  const [, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [quoteJob, setQuoteJob] = useState<ServiceJob | null>(null)
   const [quoteForm, setQuoteForm] = useState({ amount: '', estimated_days: '1', message: '' })

@@ -1,0 +1,69 @@
+name: Security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '17 3 * * 1'          # every Monday: new vulnerabilities are published for code that has not changed
+
+permissions:
+  contents: read
+
+jobs:
+  secrets:
+    name: Committed secrets
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # scan the whole history, not only the latest commit
+      - name: Gitleaks
+        run: |
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:latest detect --source /repo --no-banner --redact --exit-code 1
+
+  backend-static:
+    name: Backend code and libraries
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: fridah-backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install bandit pip-audit -r requirements.txt
+      - name: Bandit - insecure code patterns (fails on medium or high)
+        run: bandit -r apps common config -x tests,migrations -ll
+      - name: Known-vulnerable Python libraries
+        run: pip-audit -r requirements.txt
+
+  web-and-mobile-libraries:
+    name: Web and mobile libraries
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        app: [fridah-web, fridah-mobile]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Known-vulnerable packages that ship to users
+        working-directory: ${{ matrix.app }}
+        run: npm ci --ignore-scripts && npm audit --omit=dev --audit-level=high
+
+  containers-and-config:
+    name: Container image and configuration
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Trivy (misconfiguration + vulnerable packages in the repo)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          severity: CRITICAL,HIGH
+          exit-code: '1'
+          ignore-unfixed: true

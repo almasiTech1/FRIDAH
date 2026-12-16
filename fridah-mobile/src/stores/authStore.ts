@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { authApi, agencyApi } from '@/api/services'
-import { setTokens, clearTokens, getRefreshToken } from '@/api/client'
+import { setTokens, clearTokens, getRefreshToken, onSessionExpired } from '@/api/client'
 import type { User, Role, Agency } from '@/types'
 
 interface AuthState {
@@ -74,9 +74,24 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       await AsyncStorage.setItem('fridah_user', JSON.stringify(user))
       set({ user, initialized: true })
       await get().fetchAgencies()
-    } catch {
-      await clearTokens()
-      set({ user: null, initialized: true })
+    } catch (e: any) {
+      const status = e?.response?.status
+      if (status === 401 || status === 403) {
+        // The server says this login is no longer valid.
+        await clearTokens()
+        await AsyncStorage.removeItem('fridah_user')
+        set({ user: null, agencies: [], initialized: true })
+        return
+      }
+      // No signal or a slow connection is not a logout: open with the saved profile and try again later.
+      let cached: User | null = null
+      try {
+        const raw = await AsyncStorage.getItem('fridah_user')
+        cached = raw ? (JSON.parse(raw) as User) : null
+      } catch {
+        cached = null
+      }
+      set({ user: cached, initialized: true })
     }
   },
 
@@ -107,3 +122,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     return role ? roles.includes(role) : false
   },
 }))
+
+// When the API layer decides the session is over, drop the signed-in state so the app shows Login.
+onSessionExpired(() => {
+  AsyncStorage.removeItem('fridah_user')
+  useAuthStore.setState({ user: null, agencies: [] })
+})

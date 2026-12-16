@@ -44,6 +44,8 @@ export interface Property {
   county: string
   town: string
   estate?: string
+  latitude?: number | string | null
+  longitude?: number | string | null
   total_units: number
   vacant_units_count: number
   amenities: string[]
@@ -134,6 +136,8 @@ export interface Listing {
   county: string
   town: string
   address_detail?: string
+  latitude?: number | string | null
+  longitude?: number | string | null
   amenities: string[]
   primary_image?: string
   min_price?: number

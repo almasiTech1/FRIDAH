@@ -6,6 +6,7 @@ The deployment steps themselves are in `fridah-backend/DEPLOYMENT.md`; this list
 ## 1. Before you put real money through it
 - [ ] **Safaricom production credentials** (Daraja): live shortcode, passkey, consumer key/secret; callback URLs registered and reachable over HTTPS (`ufw status` shows 443 open).
 - [ ] Test on the sandbox first, then one real small payment in production. Test **failed**, **cancelled by user**, **timeout** and **duplicate callback** cases; confirm an invoice is never marked paid twice and a failed payment never marks it paid.
+- [x] Paybill payments now match loosely typed references ("inv 4f2a...", no dash, any case) and, when the reference matches nothing, the paying phone if it belongs to one tenant with exactly one open invoice. Anything ambiguous stays in the staff queue, and the admin queue marks phone matches "check". Reminders tell tenants the Paybill and the invoice number to type (only when `MPESA_ENV=production`, so the sandbox code is never shown).
 - [ ] Daily **reconciliation** between Safaricom statements and the Payments table (admin has a Reconciliation page).
 - [ ] Refund and payout flows tried end to end with real (small) amounts.
 
@@ -22,6 +23,10 @@ The deployment steps themselves are in `fridah-backend/DEPLOYMENT.md`; this list
 - [ ] CORS: `CORS_ALLOWED_ORIGINS` lists only your real web domains.
 - [ ] Two-factor or a strong password rule for admin accounts. Remove demo accounts (`seed_demo_users`) from production.
 - [ ] Keep dependencies updated (`pip list --outdated`, `npm audit`) on a schedule.
+
+- [x] **Audit round 2** (see `docs/SECURITY-AUDIT.md`): port 8000 bound to localhost; ownership checks on leases, blacklist, maintenance, jobs, quotes, reviews, bookings and risk scores; USSD webhook fails closed (**set `USSD_SHARED_SECRET` and put it in the callback URL**); demo seeder refuses on a live system; secure one-time codes; trusted IP in audit evidence; log redaction; non-root container; GitHub security workflow and Dependabot added.
+- [ ] After deploying, from OUTSIDE your network confirm `http://<server-ip>:8000/healthz` does NOT answer and only 80/443 do.
+- [ ] Turn on GitHub: secret scanning + push protection, branch protection on `main`, required reviews for deploys.
 
 ## 3. Data safety
 - [ ] `scripts/backup.sh` is on a daily cron. **(found in review)** It writes only to the same server (`/var/backups/fridah`). Copy backups **off the server** (object storage or another provider); a lost server would otherwise lose the backups too.
@@ -45,6 +50,13 @@ The deployment steps themselves are in `fridah-backend/DEPLOYMENT.md`; this list
 - [ ] `fridah-web/.env`: `VITE_API_BASE_URL`, Google Maps key, and the `VITE_COMPANY_*` invoice details (name, KRA PIN, paybill, logo).
 - [ ] Build with `npx vite build` and host on Cloudflare Pages (or similar) with HTTPS and the SPA redirect so deep links like `/tenant/invoices` work on refresh.
 - [x] Monthly trend charts now plot real month-by-month figures from the API (landlord, hotel, admin). If the API returns no history they fall back to a chart labelled "Estimated trend". The agency dashboard has one too; the service-provider dashboard shows monthly earnings (wallet credits after commission). The landlord "Collected this month" tile and its chart now use the same definition (completed payments, part-payments included).
+
+## 6b. The mobile app
+- [x] An expired or revoked login now returns the app to the Login screen (before, the app stayed on the signed-in screens while every request failed, and requests waiting on the refresh could hang forever).
+- [x] Opening the app with no signal no longer logs the person out; it opens with the saved profile and retries.
+- [x] House and hotel screens have **Get directions** (opens Google Maps; needs no API key). The mobile app has no in-app map yet.
+- [x] `npm run lint` is clean (unused imports removed; the effects that deliberately run on mount are annotated rather than rewritten).
+- [ ] Not verified here: building and running the app on a real Android or iOS device (needs the native toolchain), push notifications, and the `FRIDAH_API_URL` value in your release build.
 
 ## 7. People and process
 - [ ] Support contact visible in the app, and someone on call for payment problems in the first two weeks.

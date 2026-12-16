@@ -1,4 +1,5 @@
-﻿
+﻿version: "3.9"
+
 services:
   db:
     image: postgres:16-alpine
@@ -10,7 +11,7 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-fridah} -d ${DB_NAME:-fridah}"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-fridah}"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -27,8 +28,7 @@ services:
   backend:
     build: .
     restart: unless-stopped
-    env_file:
-      - .env
+    env_file: .env
     environment:
       DB_HOST: db
       REDIS_URL: redis://redis:6379/0
@@ -44,14 +44,16 @@ services:
     command: >
       sh -c "python manage.py migrate &&
              gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 4 --timeout 60"
+    # Bound to this machine only. Docker publishes ports straight past the ufw firewall, so a bare "8000:8000" put the
+    # API on the public internet: no HTTPS, no nginx rules, and callers could forge X-Forwarded-For to dodge the rate
+    # limits and the M-Pesa sender check. nginx reaches the backend over the internal Docker network instead.
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
 
   celery_worker:
     build: .
     restart: unless-stopped
-    env_file:
-      - .env
+    env_file: .env
     environment:
       DB_HOST: db
       REDIS_URL: redis://redis:6379/0
@@ -65,8 +67,7 @@ services:
   celery_beat:
     build: .
     restart: unless-stopped
-    env_file:
-      - .env
+    env_file: .env
     environment:
       DB_HOST: db
       REDIS_URL: redis://redis:6379/0
@@ -93,5 +94,4 @@ volumes:
   media:
   static:
   logs:
-
-
+  certbot_certs:
