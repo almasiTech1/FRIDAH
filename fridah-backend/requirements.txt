@@ -22,7 +22,7 @@ Pillow==13.0.0
 factory-boy==3.3.3
 whitenoise==6.8.2
 gunicorn==23.0.0
-python-dateutil==2.9.0.post0
+python-dateutil==4.0.0
 africastalking==1.2.9
 cryptography==50.0.0
 sentry-sdk==2.20.0
