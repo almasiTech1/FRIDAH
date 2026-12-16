@@ -15,7 +15,7 @@ jobs:
     name: Committed secrets
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0          # scan the whole history, not only the latest commit
       - name: Gitleaks
@@ -29,7 +29,7 @@ jobs:
       run:
         working-directory: fridah-backend
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -46,7 +46,7 @@ jobs:
       matrix:
         app: [fridah-web, fridah-mobile]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -58,7 +58,7 @@ jobs:
     name: Container image and configuration
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Trivy (misconfiguration + vulnerable packages in the repo)
         uses: aquasecurity/trivy-action@0.28.0
         with:
